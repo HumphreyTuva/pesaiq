@@ -1,5 +1,6 @@
 package com.mpesa.tracker.ui
 
+import android.content.Intent
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -10,7 +11,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
+import androidx.activity.viewModels
 import com.mpesa.tracker.MpesaTrackerApp
+import com.mpesa.tracker.ui.dashboard.DashboardViewModel
+import com.mpesa.tracker.ui.dashboard.DashboardViewModelFactory
 import com.mpesa.tracker.R
 import com.mpesa.tracker.databinding.ActivityMainBinding
 import com.mpesa.tracker.sms.SmsScanner
@@ -23,6 +27,9 @@ import kotlinx.coroutines.withContext
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private val dashboardViewModel: DashboardViewModel by viewModels {
+        DashboardViewModelFactory((application as MpesaTrackerApp).repository)
+    }
 
     private val requiredPermissions = mutableListOf(
         Manifest.permission.RECEIVE_SMS,
@@ -72,6 +79,18 @@ class MainActivity : AppCompatActivity() {
         }
 
         checkAndRequestPermissions()
+        handleIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        intent?.getStringExtra("EXTRA_TRANSACTION_ID")?.let { txId ->
+            dashboardViewModel.openTransactionById(txId)
+        }
     }
 
     /** Called by SettingsFragment after user changes theme — smooth instant refresh. */

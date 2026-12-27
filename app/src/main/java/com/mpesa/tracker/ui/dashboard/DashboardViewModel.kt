@@ -16,7 +16,8 @@ data class DashboardState(
     val monthlyLimit: Double = 0.0,
     val recentTransactions: List<Transaction> = emptyList(),
     val categoryBreakdown: List<CategoryTotal> = emptyList(),
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
+    val pendingTransaction: Transaction? = null
 )
 
 class DashboardViewModel(private val repo: TransactionRepository) : ViewModel() {
@@ -78,6 +79,18 @@ class DashboardViewModel(private val repo: TransactionRepository) : ViewModel() 
         cal.add(Calendar.MONTH, 1)
         _selectedMonth.value = cal.get(Calendar.MONTH)
         _selectedYear.value  = cal.get(Calendar.YEAR)
+    }
+
+    fun openTransactionById(txId: String) {
+        viewModelScope.launch {
+            repo.findByTransactionId(txId)?.let { tx ->
+                _state.value = _state.value?.copy(pendingTransaction = tx)
+            }
+        }
+    }
+
+    fun clearPendingTransaction() {
+        _state.value = _state.value?.copy(pendingTransaction = null)
     }
 }
 

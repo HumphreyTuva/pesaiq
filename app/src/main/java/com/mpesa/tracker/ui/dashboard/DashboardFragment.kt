@@ -67,7 +67,16 @@ class DashboardFragment : Fragment() {
                 }
 
                 MpesaTrackerTheme(darkTheme = isDark) {
+                    val state by viewModel.state.observeAsState()
                     var viewingTransaction by remember { mutableStateOf<Transaction?>(null) }
+
+                    // Sync with pending transaction from notification
+                    LaunchedEffect(state?.pendingTransaction) {
+                        state?.pendingTransaction?.let { tx ->
+                            viewingTransaction = tx
+                            viewModel.clearPendingTransaction()
+                        }
+                    }
 
                     DashboardScreen(
                         viewModel = viewModel,
