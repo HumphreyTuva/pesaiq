@@ -1,5 +1,3 @@
-package com.mpesa.tracker.ui
-
 import android.content.Intent
 import android.Manifest
 import android.content.pm.PackageManager

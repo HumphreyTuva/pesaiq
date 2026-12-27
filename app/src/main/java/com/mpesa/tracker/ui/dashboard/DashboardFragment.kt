@@ -37,11 +37,8 @@ import androidx.navigation.fragment.findNavController
 import com.mpesa.tracker.MpesaTrackerApp
 import com.mpesa.tracker.R
 import com.mpesa.tracker.data.model.Transaction
-import com.mpesa.tracker.ui.components.GradientEdgeCard
-import com.mpesa.tracker.ui.components.SoftActionButton
-import com.mpesa.tracker.ui.components.SpendingOverviewCard
-import com.mpesa.tracker.ui.components.TransactionItem
-import com.mpesa.tracker.ui.components.TransactionReceiptSheet
+import com.mpesa.tracker.ui.MainActivity
+import com.mpesa.tracker.ui.components.*
 import com.mpesa.tracker.ui.theme.MpesaTrackerTheme
 import com.mpesa.tracker.utils.ThemeManager
 import java.text.SimpleDateFormat
@@ -50,7 +47,7 @@ import java.util.*
 class DashboardFragment : Fragment() {
 
     private val viewModel: DashboardViewModel by activityViewModels {
-        DashboardViewModelFactory((requireActivity().application as MpesaTrackerApp).repository)
+        DashboardViewModelFactory((requireActivity().application as MpesaTrackerApp).repository
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -67,16 +64,7 @@ class DashboardFragment : Fragment() {
                 }
 
                 MpesaTrackerTheme(darkTheme = isDark) {
-                    val state by viewModel.state.observeAsState()
-                    var viewingTransaction by remember { mutableStateOf<Transaction?>(null) }
-
-                    // Sync with pending transaction from notification
-                    LaunchedEffect(state?.pendingTransaction) {
-                        state?.pendingTransaction?.let { tx ->
-                            viewingTransaction = tx
-                            viewModel.clearPendingTransaction()
-                        }
-                    }
+,,,,,                    var viewingTransaction by remember { mutableStateOf<Transaction?>(null...,,,,,) }
 
                     DashboardScreen(
                         viewModel = viewModel,
@@ -86,7 +74,7 @@ class DashboardFragment : Fragment() {
                         onSettingsClick = { findNavController().navigate(R.id.settingsFragment) },
                         onScanClick = {
                             Toast.makeText(requireContext(), "Scanning for new messages...", Toast.LENGTH_SHORT).show()
-                            (activity as? com.mpesa.tracker.ui.MainActivity)?.scanHistoricalSms()
+                            (activity as? MainActivity)?.scanHistoricalSms()
                         },
                         onInsightsClick = { findNavController().navigate(R.id.analyticsFragment) },
                         onExportClick = { findNavController().navigate(R.id.exportFragment) },
