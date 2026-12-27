@@ -5,6 +5,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
@@ -38,6 +41,7 @@ import com.mpesa.tracker.ui.components.GradientEdgeCard
 import com.mpesa.tracker.ui.components.SoftActionButton
 import com.mpesa.tracker.ui.components.SpendingOverviewCard
 import com.mpesa.tracker.ui.components.TransactionItem
+import com.mpesa.tracker.ui.components.TransactionReceiptSheet
 import com.mpesa.tracker.ui.theme.MpesaTrackerTheme
 import com.mpesa.tracker.utils.ThemeManager
 import java.text.SimpleDateFormat
@@ -63,10 +67,12 @@ class DashboardFragment : Fragment() {
                 }
 
                 MpesaTrackerTheme(darkTheme = isDark) {
+                    var viewingTransaction by remember { mutableStateOf<Transaction?>(null) }
+
                     DashboardScreen(
                         viewModel = viewModel,
                         currentMode = currentMode,
-                        onTransactionClick = { /* Handle transaction click if needed */ },
+                        onTransactionClick = { tx -> viewingTransaction = tx },
                         onSeeAllClick = { findNavController().navigate(R.id.transactionsFragment) },
                         onSettingsClick = { findNavController().navigate(R.id.settingsFragment) },
                         onScanClick = {
@@ -74,8 +80,20 @@ class DashboardFragment : Fragment() {
                             (activity as? com.mpesa.tracker.ui.MainActivity)?.scanHistoricalSms()
                         },
                         onInsightsClick = { findNavController().navigate(R.id.analyticsFragment) },
-                        onExportClick = { findNavController().navigate(R.id.exportFragment) }
+                        onExportClick = { findNavController().navigate(R.id.exportFragment) },
+                        isBlurred = viewingTransaction != null
                     )
+
+                    viewingTransaction?.let { tx ->
+                        TransactionReceiptSheet(
+                            tx = tx,
+                            onEdit = {
+                                viewingTransaction = null
+                                findNavController().navigate(R.id.transactionsFragment)
+                            },
+                            onDismiss = { viewingTransaction = null }
+                        )
+                    }
                 }
             }
         }
@@ -91,7 +109,8 @@ fun DashboardScreen(
     onSettingsClick: () -> Unit,
     onScanClick: () -> Unit,
     onInsightsClick: () -> Unit,
-    onExportClick: () -> Unit
+    onExportClick: () -> Unit,
+    isBlurred: Boolean = false
 ) {
     val state by viewModel.state.observeAsState()
     val selectedMonth by viewModel.selectedMonth.observeAsState()
@@ -100,10 +119,17 @@ fun DashboardScreen(
     
     val colorScheme = MaterialTheme.colorScheme
 
+    val blurRadius by animateDpAsState(
+        targetValue = if (isBlurred) 12.dp else 0.dp,
+        animationSpec = tween(durationMillis = 300),
+        label = "blur"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(colorScheme.background)
+            .blur(radius = blurRadius)
     ) {
         // --- FIXED TOP PART ---
         Column(

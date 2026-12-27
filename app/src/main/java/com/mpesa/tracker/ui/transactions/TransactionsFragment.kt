@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color as ComposeColor
@@ -38,6 +39,7 @@ import com.mpesa.tracker.MpesaTrackerApp
 import com.mpesa.tracker.data.model.Transaction
 import com.mpesa.tracker.ui.components.TransactionEditSheet
 import com.mpesa.tracker.ui.components.TransactionItem
+import com.mpesa.tracker.ui.components.TransactionReceiptSheet
 import com.mpesa.tracker.ui.theme.MpesaTrackerTheme
 import com.mpesa.tracker.utils.ThemeManager
 import kotlinx.coroutines.delay
@@ -64,6 +66,7 @@ class TransactionsFragment : Fragment() {
 
                 MpesaTrackerTheme(darkTheme = isDark) {
                     var editingTransaction by remember { mutableStateOf<Transaction?>(null) }
+                    var viewingTransaction by remember { mutableStateOf<Transaction?>(null) }
                     var showAddManual by remember { mutableStateOf(false) }
 
                     val dbCategories by viewModel.categories.observeAsState(emptyList())
@@ -71,11 +74,14 @@ class TransactionsFragment : Fragment() {
                         listOf("All", "Excluded") + dbCategories.map { it.name }
                     }
                     
+                    val isOverlayVisible = editingTransaction != null || viewingTransaction != null || showAddManual
+
                     TransactionsScreen(
                         viewModel = viewModel,
                         categories = categoryNames,
-                        onTransactionClick = { tx -> editingTransaction = tx },
-                        onAddManualClick = { showAddManual = true }
+                        onTransactionClick = { tx -> viewingTransaction = tx },
+                        onAddManualClick = { showAddManual = true },
+                        isBlurred = isOverlayVisible
                     )
 
                     if (showAddManual) {
@@ -88,6 +94,17 @@ class TransactionsFragment : Fragment() {
                                 showAddManual = false
                             },
                             onDismiss = { showAddManual = false }
+                        )
+                    }
+
+                    viewingTransaction?.let { tx ->
+                        TransactionReceiptSheet(
+                            tx = tx,
+                            onEdit = {
+                                editingTransaction = tx
+                                viewingTransaction = null
+                            },
+                            onDismiss = { viewingTransaction = null }
                         )
                     }
 
@@ -117,7 +134,8 @@ fun TransactionsScreen(
     viewModel: TransactionsViewModel,
     categories: List<String>,
     onTransactionClick: (Transaction) -> Unit,
-    onAddManualClick: () -> Unit
+    onAddManualClick: () -> Unit,
+    isBlurred: Boolean = false
 ) {
     val transactions by viewModel.filteredTransactions.observeAsState(emptyList())
     var searchQuery by remember { mutableStateOf("") }
@@ -126,10 +144,17 @@ fun TransactionsScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val blurRadius by animateDpAsState(
+        targetValue = if (isBlurred) 12.dp else 0.dp,
+        animationSpec = tween(durationMillis = 300),
+        label = "blur"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .blur(radius = blurRadius)
     ) {
         // Header & Search
         Column(
